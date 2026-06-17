@@ -1,0 +1,27 @@
+{
+  "name": "running-vision",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n WEB,API -c cyan,magenta \"npm run dev -w @running-vision/web\" \"npm run dev -w @running-vision/api\"",
+    "build": "npm run build -w @running-vision/api && npm run build -w @running-vision/web",
+    "start": "concurrently -n WEB,API -c cyan,magenta \"npm run start -w @running-vision/web\" \"npm run start -w @running-vision/api\"",
+    "lint": "npm run lint -w @running-vision/web && npm run lint -w @running-vision/api",
+    "test": "npm run test -w @running-vision/api",
+    "db:migrate": "npm run db:migrate -w @running-vision/api",
+    "db:seed": "npm run db:seed -w @running-vision/api",
+    "db:setup": "npm run db:migrate -w @running-vision/api && npm run db:seed -w @running-vision/api"
+  },
+  "devDependencies": {
+    "concurrently": "9.2.1"
+  },
+  "overrides": {
+    "postcss": "8.5.10"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

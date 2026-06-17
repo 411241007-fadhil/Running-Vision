@@ -1,0 +1,26 @@
+{
+  "name": "@running-vision/api",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "build": "node --check src/config.js && node --check src/db.js && node --check src/repository.js && node --check src/routes.js && node --check src/server.js && node --check src/validation.js && node --check src/youtube.js",
+    "start": "node src/server.js",
+    "lint": "node --check src/config.js && node --check src/db.js && node --check src/repository.js && node --check src/routes.js && node --check src/server.js && node --check src/validation.js && node --check src/youtube.js && node --test",
+    "test": "node --test",
+    "db:migrate": "node src/db.js migrate",
+    "db:seed": "node src/db.js seed"
+  },
+  "dependencies": {
+    "cors": "2.8.5",
+    "dotenv": "17.2.3",
+    "express": "5.2.1",
+    "express-rate-limit": "8.5.2",
+    "helmet": "8.1.0",
+    "mysql2": "3.22.5",
+    "pino": "10.3.1",
+    "pino-http": "11.0.0",
+    "zod": "4.4.3"
+  }
+}

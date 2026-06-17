@@ -1,0 +1,74 @@
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-runningvision-root}
+      MYSQL_DATABASE: running_vision
+      MYSQL_USER: running_vision
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-runningvision-app}
+    ports:
+      - "3307:3306"
+    volumes:
+      - running_vision_db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_ROOT_PASSWORD:-runningvision-root}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  phpmyadmin:
+    image: phpmyadmin:5-apache
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PMA_HOST: db
+      PMA_PORT: 3306
+    ports:
+      - "8080:80"
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      API_PORT: 4000
+      WEB_ORIGIN: http://localhost:3000
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-replace-with-a-long-random-secret}
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_USER: running_vision
+      DB_PASSWORD: ${MYSQL_PASSWORD:-runningvision-app}
+      DB_NAME: running_vision
+      YOUTUBE_API_KEY: ${YOUTUBE_API_KEY:-}
+      YOUTUBE_CACHE_TTL_SECONDS: 900
+    command: >
+      sh -c "npm run db:migrate -w @running-vision/api &&
+             npm run db:seed -w @running-vision/api &&
+             npm run start -w @running-vision/api"
+    ports:
+      - "4000:4000"
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      NODE_ENV: production
+      API_INTERNAL_URL: http://api:4000/api/v1
+      API_PROXY_TARGET: http://api:4000
+    ports:
+      - "3000:3000"
+
+volumes:
+  running_vision_db:
