@@ -1,3 +1,5 @@
+// 📍 Lokasi di project: app/ideas/page.js
+
 import { getIdeas, getMusic, getSearchIndex, getVideos } from "../../api";
 import { ArticleCard } from "../../components/ArticleCard";
 import { ContentSearch } from "../../components/ContentSearch";
@@ -6,7 +8,11 @@ import { ListenStrip } from "../../components/ListenStrip";
 import { SubscribeForm } from "../../components/SubscribeForm";
 import { WatchSection } from "../../components/VideoCard";
 
-export const metadata = { title: "Ideas" };
+export const metadata = {
+  title: "Ideas",
+  description:
+    "Perspektif segar seputar dunia lari — dari perlengkapan, nutrisi, hingga komunitas pelari.",
+};
 export const dynamic = "force-dynamic";
 
 const visualImages = {
@@ -15,27 +21,73 @@ const visualImages = {
 };
 
 export default async function IdeasPage() {
-  const [ideaItems, videos, tracks, searchItems] = await Promise.all([
-    getIdeas(),
-    getVideos(),
-    getMusic(),
-    getSearchIndex(),
-  ]);
+  const [ideaResult, videoResult, trackResult, searchResult] =
+    await Promise.allSettled([
+      getIdeas(),
+      getVideos(),
+      getMusic(),
+      getSearchIndex(),
+    ]);
+
+  // Log kegagalan fetch ke server console tanpa mengganggu render halaman
+  if (ideaResult.status === "rejected") {
+    console.error("[IdeasPage] getIdeas gagal:", ideaResult.reason);
+  }
+  if (videoResult.status === "rejected") {
+    console.error("[IdeasPage] getVideos gagal:", videoResult.reason);
+  }
+  if (trackResult.status === "rejected") {
+    console.error("[IdeasPage] getMusic gagal:", trackResult.reason);
+  }
+  if (searchResult.status === "rejected") {
+    console.error("[IdeasPage] getSearchIndex gagal:", searchResult.reason);
+  }
+
+  const ideaItems =
+    ideaResult.status === "fulfilled" && Array.isArray(ideaResult.value)
+      ? ideaResult.value
+      : [];
+  const videos =
+    videoResult.status === "fulfilled" && Array.isArray(videoResult.value)
+      ? videoResult.value
+      : [];
+  const tracks =
+    trackResult.status === "fulfilled" && Array.isArray(trackResult.value)
+      ? trackResult.value
+      : [];
+  const searchItems =
+    searchResult.status === "fulfilled" && Array.isArray(searchResult.value)
+      ? searchResult.value
+      : [];
+
+  // Guard: tidak ada konten
+  if (!ideaItems.length) {
+    return (
+      <section className="page-shell grid min-h-[50vh] place-items-center py-24 text-center page-reveal">
+        <p className="text-neutral-500">Konten belum tersedia.</p>
+      </section>
+    );
+  }
+
+  // Pemetaan gambar visual kustom
   const ideas = ideaItems.map((item) => ({
     ...item,
     image: visualImages[item.slug] ?? item.image,
   }));
+
+  // Segmentasi konten editorial
   const featured = ideas.find((item) => item.featured) ?? ideas[0];
   const supporting = ideas
-    .filter((item) => item.slug !== featured?.slug)
+    .filter((item) => item.slug !== featured.slug)
     .slice(0, 2);
+
   const supportingSlugs = new Set(supporting.map((item) => item.slug));
   const remaining = ideas.filter(
-    (item) => item.slug !== featured?.slug && !supportingSlugs.has(item.slug),
+    (item) => item.slug !== featured.slug && !supportingSlugs.has(item.slug)
   );
 
   return (
-    <>
+    <div className="page-reveal">
       <header className="wave-banner border-t border-black/20 py-10 md:py-14">
         <div className="page-shell">
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-600">
@@ -60,10 +112,15 @@ export default async function IdeasPage() {
         </section>
       )}
 
-      <ContentSearch items={searchItems} />
-      <WatchSection videos={videos.slice(4, 8)} interactive />
-      <ListenStrip tracks={tracks} />
+      {searchItems.length > 0 && <ContentSearch items={searchItems} />}
+
+      {/* Memastikan slot video mencukupi untuk menjaga struktur layout grid */}
+      {videos.length > 4 && (
+        <WatchSection videos={videos.slice(4, 8)} interactive />
+      )}
+
+      {tracks.length > 0 && <ListenStrip tracks={tracks} />}
       <SubscribeForm />
-    </>
+    </div>
   );
 }

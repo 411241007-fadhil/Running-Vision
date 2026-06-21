@@ -2,15 +2,25 @@ import { config } from "./config.js";
 
 const youtubeApiUrl = "https://www.googleapis.com/youtube/v3/videos";
 const YOUTUBE_TIMEOUT_MS = 5000;
+// YouTube Data API videos.list menolak lebih dari 50 ID dalam satu request.
+const YOUTUBE_MAX_IDS_PER_REQUEST = 50;
 
 let cache;
+
+function chunk(items, size) {
+  const chunks = [];
+  for (let i = 0; i < items.length; i += size) {
+    chunks.push(items.slice(i, i + size));
+  }
+  return chunks;
+}
 
 export function extractYouTubeVideoId(youtubeUrl) {
   if (!youtubeUrl) return null;
 
   try {
     const url = new URL(youtubeUrl.trim());
-    const hostname = url.hostname.replace("www.", "");
+    const hostname = url.hostname.replace(/^www\./, "");
 
     if (hostname === "youtu.be") {
       return url.pathname.split("/").filter(Boolean)[0] ?? null;
@@ -79,25 +89,33 @@ export async function fetchYouTubeVideos(storedVideos = []) {
 
   if (!records.length) return storedVideos;
 
-  const params = new URLSearchParams({
-    part: "snippet,contentDetails",
-    id: records.map((record) => record.id).join(","),
-    key: config.YOUTUBE_API_KEY,
-  });
+  const idBatches = chunk(records.map((record) => record.id), YOUTUBE_MAX_IDS_PER_REQUEST);
+  const byId = new Map();
 
-  const response = await fetchWithTimeout(`${youtubeApiUrl}?${params}`);
+  for (const idBatch of idBatches) {
+    const params = new URLSearchParams({
+      part: "snippet,contentDetails",
+      id: idBatch.join(","),
+      key: config.YOUTUBE_API_KEY,
+    });
 
-  if (!response.ok) {
-    const payload = await response.json().catch(() => null);
+    const response = await fetchWithTimeout(`${youtubeApiUrl}?${params}`);
 
-    throw new Error(
-      payload?.error?.message ?? `YouTube API returned ${response.status}`,
-    );
+    if (!response.ok) {
+      const payload = await response.json().catch(() => null);
+
+      throw new Error(
+        payload?.error?.message ?? `YouTube API returned ${response.status}`,
+      );
+    }
+
+    const payload = await response.json();
+    const items = Array.isArray(payload.items) ? payload.items : [];
+
+    for (const item of items) {
+      byId.set(item.id, item);
+    }
   }
-
-  const payload = await response.json();
-  const items = Array.isArray(payload.items) ? payload.items : [];
-  const byId = new Map(items.map((item) => [item.id, item]));
 
   return records.map(({ video, id }) => {
     const youtubeVideo = byId.get(id);
@@ -115,10 +133,18 @@ export async function fetchYouTubeVideos(storedVideos = []) {
   });
 }
 
+function buildCacheKey(storedVideos) {
+  return storedVideos
+    .map((video) => `${video.slug ?? ""}:${video.youtubeUrl ?? ""}`)
+    .sort()
+    .join("|");
+}
+
 export async function getYouTubeVideos(storedVideos = [], logger) {
   const now = Date.now();
+  const cacheKey = buildCacheKey(storedVideos);
 
-  if (cache?.expiresAt > now) {
+  if (cache && cache.key === cacheKey && cache.expiresAt > now) {
     return cache.value;
   }
 
@@ -140,6 +166,7 @@ export async function getYouTubeVideos(storedVideos = [], logger) {
     };
 
     cache = {
+      key: cacheKey,
       value: {
         ...freshValue,
         cached: true,

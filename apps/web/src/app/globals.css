@@ -1,4 +1,5 @@
-@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:wght@700&display=swap");
+/* 📍 Lokasi di project: app/globals.css */
+
 @import "tailwindcss";
 
 @theme {
@@ -8,7 +9,7 @@
   --color-sun: #ffe536;
   --color-menu: #ffbd2e;
   --font-sans: "Manrope", Arial, Helvetica, sans-serif;
-  --font-editorial: Georgia, "Times New Roman", serif;
+  --font-editorial: "Playfair Display", Georgia, "Times New Roman", serif;
 }
 
 /* Premium motion + surface tokens — keep every transition consistent */
@@ -30,8 +31,9 @@
 }
 
 html {
-  scroll-behavior: smooth !important;
+  scroll-behavior: smooth;
   scroll-padding-top: 104px;
+  -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
 
@@ -43,10 +45,9 @@ body {
     radial-gradient(circle at top left, rgb(234 255 0 / 10%), transparent 26rem),
     var(--color-paper);
   font-family: var(--font-sans);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 400;
   line-height: 1.5;
-  text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -129,7 +130,6 @@ p,
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1;
-  text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -306,7 +306,7 @@ p,
 
 .section-header {
   display: flex;
-  align-items: end;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 1.75rem;
   border-top: 2px solid #171717;
@@ -337,6 +337,7 @@ p,
   text-align: justify;
   text-align-last: left;
   line-height: 1.5;
+  -webkit-hyphens: auto;
   hyphens: auto;
   word-spacing: normal;
 }
@@ -355,7 +356,7 @@ p,
 .content-description {
   color: #3d3d37;
   font-family: var(--font-sans);
-  font-size: 0.75rem;
+  font-size: 0.85rem;
   font-weight: 500;
   line-height: 1.4;
   letter-spacing: -0.01em;
@@ -510,6 +511,7 @@ p,
   line-height: 1.5;
   text-align: justify;
   hyphens: auto;
+  -webkit-hyphens: auto;
 }
 
 .hero-badge {
@@ -883,6 +885,7 @@ p,
 .text-readable {
   text-align: justify;
   text-justify: inter-word;
+  -webkit-hyphens: auto;
   hyphens: auto;
   word-spacing: normal;
   letter-spacing: normal;
@@ -891,7 +894,13 @@ p,
 }
 
 .transition-common {
-  transition: all var(--duration-fast) var(--ease-premium);
+  transition:
+    transform var(--duration-fast) var(--ease-premium),
+    opacity var(--duration-fast) var(--ease-premium),
+    background-color var(--duration-fast) var(--ease-premium),
+    color var(--duration-fast) var(--ease-premium),
+    box-shadow var(--duration-fast) var(--ease-premium),
+    border-color var(--duration-fast) var(--ease-premium);
 }
 
 .watch-main {
@@ -1013,7 +1022,6 @@ p,
   -webkit-line-clamp: 3;
   font-size: 0.78rem;
   line-height: 1.5;
-  word-spacing: -0.03em;
 }
 
 .newsletter-section {

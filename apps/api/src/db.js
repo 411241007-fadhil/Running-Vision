@@ -48,7 +48,12 @@ export async function checkDatabase() {
       connected: true,
     };
     return true;
-  } catch {
+  } catch (error) {
+    if (lastHealthCheck.connected) {
+      // Hanya log saat status berubah dari connected -> disconnected,
+      // supaya log tidak dibanjiri pesan yang sama setiap health check.
+      console.error("Database health check failed:", error.message);
+    }
     lastHealthCheck = {
       checkedAt: now,
       connected: false,

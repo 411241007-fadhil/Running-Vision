@@ -5,27 +5,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 const videoDescriptions = {
   "satisfy-running-film":
     "Kampanye Satisfy tentang gerak bebas dan gaya hidup pelari.",
-  "satisfy-running":
-    "Kampanye Satisfy tentang gerak bebas dan gaya hidup pelari.",
   "on-running-film":
-    "Cerita ON tentang inovasi, gerak, dan teknologi lari.",
-  "on-running":
     "Cerita ON tentang inovasi, gerak, dan teknologi lari.",
   "tracksmith-running-film":
     "Film Tracksmith tentang budaya lari dan latihan disiplin.",
-  "tracksmith-running":
-    "Film Tracksmith tentang budaya lari dan latihan disiplin.",
   "saysky-running-film":
-    "Kampanye Saysky tentang energi olahraga dan kebersamaan.",
-  "saysky-running":
     "Kampanye Saysky tentang energi olahraga dan kebersamaan.",
   "janji-running-film":
     "Janji mengajak pelari menikmati alam dan ketahanan.",
-  "janji-running":
-    "Janji mengajak pelari menikmati alam dan ketahanan.",
   "norda-running-film":
-    "Film Norda menyoroti trail, daya tahan, dan medan keras.",
-  "norda-running":
     "Film Norda menyoroti trail, daya tahan, dan medan keras.",
   "satisfy-running-ultra":
     "Cerita ultra Satisfy tentang eksplorasi dan jarak jauh.",
@@ -34,10 +22,24 @@ const videoDescriptions = {
 };
 
 function videoDescription(video) {
-  return (
-    videoDescriptions[video.slug] ??
-    `Video ${video.brand} tentang brand, aktivitas lari, dan gaya hidup.`
-  );
+  if (video.description) return video.description;
+
+  // 1. Ambil slug bawaan, ubah ke huruf kecil semua, dan buang spasi aman
+  let slug = video.slug ? video.slug.toLowerCase().trim() : "";
+
+  // 2. Cek kecocokan langsung
+  if (videoDescriptions[slug]) return videoDescriptions[slug];
+
+  // 3. Cek alternatif: kalau ada slug yang punya buntut "-film" atau gak pake "-film"
+  if (slug.endsWith("-film") && videoDescriptions[slug.replace("-film", "")]) {
+    return videoDescriptions[slug.replace("-film", "")];
+  }
+  if (!slug.endsWith("-film") && videoDescriptions[`${slug}-film`]) {
+    return videoDescriptions[`${slug}-film`];
+  }
+
+  // 4. Balik ke fallback default kalau bener-bener zonk
+  return `Video ${video.brand || "Running Vision"} tentang brand, aktivitas lari, dan gaya hidup.`;
 }
 
 function videoId(url) {
@@ -164,15 +166,15 @@ export function VideoCard({ video }) {
           fallbackFullscreen ? "small-video-wrapper-expanded" : ""
         }`}
       >
-        <iframe
-          src={embedUrl(video.youtubeUrl, { allowNativeFullscreen: false })}
-          title={video.title}
-          className="relative z-0 size-full border-0"
-          loading="lazy"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
-          referrerPolicy="strict-origin-when-cross-origin"
-          allowFullScreen
-        />
+    <iframe
+      src={embedUrl(video.youtubeUrl, { allowNativeFullscreen: false })}
+      title={video.title}
+      className="relative z-0 size-full border-0"
+      loading="lazy"
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
+      referrerPolicy="strict-origin-when-cross-origin"
+      allowFullScreen
+    />
         <button
           type="button"
           aria-label={`${expanded ? "Perkecil" : "Perbesar"} video ${video.title}`}

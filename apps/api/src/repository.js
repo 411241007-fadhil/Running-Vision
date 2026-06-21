@@ -100,6 +100,13 @@ function createServiceError(message = "Database unavailable") {
   return error;
 }
 
+function createConflictError(message = "Resource already exists") {
+  const error = new Error(message);
+  error.status = 409;
+  error.expose = true;
+  return error;
+}
+
 function isDatabaseError(error) {
   return [
     "ECONNREFUSED",
@@ -118,7 +125,8 @@ export async function listResource(resource) {
   try {
     const [rows] = await pool.query(query);
     return rows.map(toApi);
-  } catch {
+  } catch (error) {
+    console.error(`Failed to list resource "${resource}":`, error.message);
     return [];
   }
 }
@@ -146,7 +154,11 @@ export async function getBySlug(resource, slug) {
     );
 
     return rows[0] ? toApi(rows[0]) : null;
-  } catch {
+  } catch (error) {
+    console.error(
+      `Failed to fetch "${resource}" with slug "${slug}":`,
+      error.message,
+    );
     return null;
   }
 }
@@ -174,6 +186,10 @@ export async function createResource(resource, payload) {
       ...payload,
     };
   } catch (error) {
+    if (error.code === "ER_DUP_ENTRY") {
+      throw createConflictError("Slug sudah digunakan, silakan pilih slug lain.");
+    }
+
     if (isDatabaseError(error)) {
       throw createServiceError();
     }
@@ -208,6 +224,10 @@ export async function updateResource(resource, slug, payload) {
 
     return getBySlug(resource, payload.slug);
   } catch (error) {
+    if (error.code === "ER_DUP_ENTRY") {
+      throw createConflictError("Slug sudah digunakan, silakan pilih slug lain.");
+    }
+
     if (isDatabaseError(error)) {
       throw createServiceError();
     }

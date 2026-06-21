@@ -10,6 +10,13 @@ import { createApiRouter } from "./routes.js";
 export function createApp() {
   const app = express();
   app.disable("x-powered-by");
+
+  // Wajib saat di belakang reverse proxy / load balancer (Nginx, Vercel,
+  // Render, dsb). Tanpa ini, express-rate-limit akan salah membaca IP
+  // client (semua request akan dianggap dari satu IP yang sama: IP proxy),
+  // dan di express-rate-limit v7+ ini bisa memicu error ERR_ERL_*.
+  app.set("trust proxy", 1);
+
   app.use(pinoHttp());
   app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
   app.use(cors({ origin: allowedOrigins, credentials: false }));
@@ -68,3 +75,15 @@ async function shutdown(signal) {
 
 process.on("SIGINT", () => shutdown("SIGINT"));
 process.on("SIGTERM", () => shutdown("SIGTERM"));
+
+// Tanpa ini, error async yang tidak ter-handle (mis. promise yang lupa
+// di-catch di luar request handler) bisa membuat proses Node mati tanpa
+// jejak log yang jelas, atau berjalan dalam state yang tidak terduga.
+process.on("unhandledRejection", (reason) => {
+  console.error("Unhandled promise rejection:", reason);
+});
+
+process.on("uncaughtException", (error) => {
+  console.error("Uncaught exception:", error);
+  shutdown("uncaughtException");
+});

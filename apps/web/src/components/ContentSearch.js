@@ -22,6 +22,55 @@ function normalize(value) {
     .trim();
 }
 
+// Search results carry a different item shape than the dedicated video
+// objects in VideoCard.js (no reliable `slug` to key off of), so video
+// descriptions here are resolved by matching keywords in the title/brand
+// instead. Kept as its own function so the per-result render stays readable.
+function resolveVideoDescription(item) {
+  const titleLower = item.title ? item.title.toLowerCase() : "";
+  const brandLower = item.brand ? item.brand.toLowerCase() : "";
+
+  if (titleLower.includes("ultra")) {
+    return "Cerita ultra Satisfy tentang eksplorasi dan jarak jauh.";
+  }
+  if (titleLower.includes("community")) {
+    return "Video komunitas ON tentang budaya lari yang inklusif.";
+  }
+  if (titleLower.includes("on") || brandLower.includes("on")) {
+    return "Cerita ON tentang inovasi, gerak, dan teknologi lari.";
+  }
+  if (titleLower.includes("saysky") || brandLower.includes("saysky")) {
+    return "Kampanye Saysky tentang energi olahraga dan kebersamaan.";
+  }
+  if (titleLower.includes("janji") || brandLower.includes("janji")) {
+    return "Janji mengajak pelari menikmati alam dan ketahanan.";
+  }
+  if (titleLower.includes("norda") || brandLower.includes("norda")) {
+    return "Film Norda menyoroti trail, daya tahan, dan medan keras.";
+  }
+  if (titleLower.includes("tracksmith") || brandLower.includes("tracksmith")) {
+    return "Film Tracksmith tentang budaya lari dan latihan disiplin.";
+  }
+  if (titleLower.includes("satisfy") || brandLower.includes("satisfy")) {
+    return "Kampanye Satisfy tentang gerak bebas dan gaya hidup pelari.";
+  }
+  return "Tonton kurasi konten video kreatif dan cerita inspiratif dari Running Vision.";
+}
+
+// Resolves the description shown under a search result card: videos get a
+// curated sentence (see resolveVideoDescription), everything else falls back
+// to contentDescription() and finally a generic blurb if that's empty too.
+function resolveResultDescription(item) {
+  const isVideo = item.searchCategory === "Video" || item.category === "Video";
+
+  if (isVideo) return resolveVideoDescription(item);
+
+  return (
+    contentDescription(item) ||
+    "Eksplorasi cerita, panduan, dan insight seputar dunia lari dari komunitas Running Vision."
+  );
+}
+
 export function ContentSearch({ items = [] }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("Semua");
@@ -132,7 +181,8 @@ export function ContentSearch({ items = [] }) {
             {results.length ? (
               <div className="mt-4 grid gap-x-6 md:grid-cols-2">
                 {results.map((item) => {
-                  const desc = contentDescription(item);
+                  const desc = resolveResultDescription(item);
+
                   return (
                     <a
                       key={`${item.source}-${item.slug}`}
@@ -152,11 +202,9 @@ export function ContentSearch({ items = [] }) {
                       <h3 className="mt-3 text-base font-bold leading-snug tracking-tight transition-opacity duration-300 group-hover:opacity-65">
                         {item.title}
                       </h3>
-                      {desc && (
-                        <p className="content-description mt-2 line-clamp-2">
-                          {desc}
-                        </p>
-                      )}
+                      <p className="content-description mt-2 line-clamp-2">
+                        {desc}
+                      </p>
                     </a>
                   );
                 })}

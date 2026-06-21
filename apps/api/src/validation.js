@@ -24,35 +24,41 @@ const imagePathSchema = z
   .min(1, "Gambar wajib diisi")
   .max(500, "Path gambar maksimal 500 karakter");
 
-export const ideaSchema = z.object({
-  slug: slugSchema,
-  title: z.string().trim().min(5).max(220),
-  summary: z.string().trim().min(10).max(1000),
-  category: z.string().trim().min(2).max(80),
-  status: statusSchema,
-  image: imagePathSchema,
-  externalUrl: externalUrlSchema,
-});
+export const ideaSchema = z
+  .object({
+    slug: slugSchema,
+    title: z.string().trim().min(5).max(220),
+    summary: z.string().trim().min(10).max(1000),
+    category: z.string().trim().min(2).max(80),
+    status: statusSchema,
+    image: imagePathSchema,
+    externalUrl: externalUrlSchema,
+  })
+  .strict();
 
-export const articleSchema = z.object({
-  slug: slugSchema,
-  title: z.string().trim().min(5).max(220),
-  excerpt: z.string().trim().min(10).max(1000),
-  body: z.string().trim().min(10).max(50000),
-  category: z.string().trim().min(2).max(80),
-  status: statusSchema,
-  image: imagePathSchema,
-  externalUrl: externalUrlSchema,
-});
+export const articleSchema = z
+  .object({
+    slug: slugSchema,
+    title: z.string().trim().min(5).max(220),
+    excerpt: z.string().trim().min(10).max(1000),
+    body: z.string().trim().min(10).max(50000),
+    category: z.string().trim().min(2).max(80),
+    status: statusSchema,
+    image: imagePathSchema,
+    externalUrl: externalUrlSchema,
+  })
+  .strict();
 
-export const newsletterSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .email("Format email tidak valid")
-    .max(150, "Email maksimal 150 karakter")
-    .transform((email) => email.toLowerCase()),
-});
+export const newsletterSchema = z
+  .object({
+    email: z
+      .string()
+      .trim()
+      .email("Format email tidak valid")
+      .max(150, "Email maksimal 150 karakter")
+      .transform((email) => email.toLowerCase()),
+  })
+  .strict();
 
 export function validate(schema) {
   return (request, _response, next) => {

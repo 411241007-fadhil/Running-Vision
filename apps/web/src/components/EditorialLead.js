@@ -37,10 +37,10 @@ function SupportingStory({ item }) {
         <Meta item={item} />
         <h2 className="card-title">{item.title}</h2>
         {description && (
-          <p className="content-description editorial-support-description mt-1.5">
-            {description}
-          </p>
-        )}
+        <p className="content-description mt-3 max-w-3xl text-base md:text-lg lg:text-xl leading-relaxed text-neutral-600">
+         {description}
+        </p>
+      )}
       </div>
     </a>
   );
@@ -74,9 +74,17 @@ export function EditorialLead({ featured, supporting = [] }) {
           </div>
           <div className="p-5 md:p-6">
             <Meta item={featured} />
-            <h2 className="lead-title">{featured.title}</h2>
+            
+            {/* JUDUL UTAMA BESAR: Ditambah kelas penimpa teks biar kokoh dan tebal */}
+            <h2 className="lead-title text-3xl font-black tracking-tight md:text-5xl lg:text-6xl leading-[1.1]">
+              {featured.title}
+            </h2>
+            
+            {/* DESKRIPSI UTAMA BESAR: Ukuran font dinaikkan biar padat */}
             {description && (
-              <p className="content-description mt-2.5 max-w-3xl">{description}</p>
+              <p className="content-description mt-3 max-w-3xl text-base md:text-lg lg:text-xl leading-relaxed text-neutral-600">
+                {description}
+              </p>
             )}
           </div>
         </a>

@@ -1,5 +1,6 @@
-import { timingSafeEqual } from "node:crypto";
+import { randomBytes, createHmac, timingSafeEqual } from "node:crypto";
 import { Router } from "express";
+import rateLimit from "express-rate-limit";
 import { config } from "./config.js";
 import { checkDatabase } from "./db.js";
 import {
@@ -48,6 +49,19 @@ function createHttpError(message, status = 500) {
   return error;
 }
 
+// Kunci HMAC sekali pakai per proses (bukan untuk enkripsi data, hanya
+// untuk menyamakan panjang digest sebelum dibandingkan secara constant-time).
+const hmacKey = randomBytes(32);
+
+function safeCompare(a, b) {
+  // Membandingkan hash HMAC (panjang tetap 32 byte) bukan string aslinya,
+  // jadi perbedaan panjang input tidak ikut "kebocoran" lewat early-return
+  // seperti pada perbandingan Buffer biasa.
+  const hashA = createHmac("sha256", hmacKey).update(a).digest();
+  const hashB = createHmac("sha256", hmacKey).update(b).digest();
+  return timingSafeEqual(hashA, hashB);
+}
+
 function requireAdmin(request, _response, next) {
   if (!config.ADMIN_API_KEY) {
     return next(createHttpError("Admin API key is not configured", 500));
@@ -56,13 +70,7 @@ function requireAdmin(request, _response, next) {
   const provided = request.get("x-api-key") ?? "";
   const expected = config.ADMIN_API_KEY;
 
-  const providedBuffer = Buffer.from(provided);
-  const expectedBuffer = Buffer.from(expected);
-
-  if (
-    providedBuffer.length !== expectedBuffer.length ||
-    !timingSafeEqual(providedBuffer, expectedBuffer)
-  ) {
+  if (!safeCompare(provided, expected)) {
     return next(createHttpError("Unauthorized", 401));
   }
 
@@ -74,6 +82,17 @@ function sendNotFound(response, message = "Content not found") {
     error: { message },
   });
 }
+
+const newsletterLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-8",
+  message: {
+    error: {
+      message: "Terlalu banyak percobaan subscribe, coba lagi nanti.",
+    },
+  },
+});
 
 function createResourceRoutes(router, resource, schema) {
   router.get(
@@ -214,6 +233,7 @@ export function createApiRouter() {
 
   router.post(
     "/newsletter",
+    newsletterLimiter,
     validate(newsletterSchema),
     asyncHandler(async (request, response) => {
       const result = await createSubscriber(request.validatedBody.email);

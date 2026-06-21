@@ -1,3 +1,5 @@
+"use client";
+
 import Image from "next/image";
 import { ArticleCard } from "./ArticleCard";
 import { CompactStoryCard } from "./CompactStoryCard";
@@ -6,7 +8,7 @@ import { contentDescription } from "../descriptions";
 const blurDataURL =
   "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0nMTYnIGhlaWdodD0nMTYnIHZpZXdCb3g9JzAgMCAxNiAxNicgeG1sbnM9J2h0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnJz48cmVjdCB3aWR0aD0nMTYnIGhlaWdodD0nMTYnIGZpbGw9JyNlY2VjZTUnLz48L3N2Zz4=";
 
-export function HomeHero({ featured, supporting, ideas }) {
+export function HomeHero({ featured, supporting = [], ideas = [] }) {
   if (!featured) {
     return (
       <section className="page-shell py-24 text-center">
@@ -25,8 +27,14 @@ export function HomeHero({ featured, supporting, ideas }) {
           <div className="meta-row">
             <span>{featured.category}</span>
           </div>
-          <h1 className="hero-title">{featured.title}</h1>
-          <p className="hero-description">{contentDescription(featured)}</p>
+          {/* JUDUL CARD BESAR: Ditambahin utilitas Tailwind buat nempa font-nya jadi raksasa & tebal */}
+          <h1 className="hero-title text-3xl font-black tracking-tight md:text-5xl lg:text-6xl leading-[1.1]">
+            {featured.title}
+          </h1>
+          {/* DESKRIPSI CARD BESAR: Sizenya dinaikin biar seimbang */}
+          <p className="hero-description text-base md:text-lg lg:text-xl leading-relaxed text-neutral-600">
+            {contentDescription(featured)}
+          </p>
           <div className="mt-7 flex flex-wrap gap-3">
             <a
               href={featured.externalUrl}
